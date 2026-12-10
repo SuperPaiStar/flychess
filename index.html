@@ -1,0 +1,2308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="云端飞行棋">
+<meta name="theme-color" content="#f6e7c6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>云端飞行棋 · 像素农场版</title>
+<style>
+/* ==========================================================
+   云端飞行棋 · 像素农场版
+   单人开发 · 单文件 · 为 iPad 面对面同屏游玩设计
+   ========================================================== */
+
+:root{
+  --cream:#f8eed6;
+  --paper:#fff9ea;
+  --paper2:#fdf1d8;
+  --wood:#a9744a;
+  --wood-d:#6b4526;
+  --wood-dd:#54351c;
+  --wood-l:#d9a46b;
+  --ink:#4a3427;
+  --ink-soft:#8a6a4a;
+  --grass:#8dbb68;
+  --grass-d:#74a757;
+  --pond:#9fd3df;
+  --shadow:rgba(90,58,34,.28);
+  --pc:#e07a6f;--pl:#f7d2ca;--pd:#a94f46;--rgb:224,122,111;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;color:var(--ink);overflow:hidden;
+  font-family:"PingFang SC","Hiragino Sans GB","Yuanti SC","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  overscroll-behavior:none;touch-action:manipulation;font-size:15px;
+  background:
+    radial-gradient(900px 480px at 50% -8%,#fff8e8,rgba(255,248,232,0) 65%),
+    repeating-linear-gradient(0deg,rgba(122,79,44,.035) 0 1px,transparent 1px 16px),
+    repeating-linear-gradient(90deg,rgba(122,79,44,.035) 0 1px,transparent 1px 16px),
+    linear-gradient(180deg,#f8eed6,#efdfbd);
+}
+.p0{--pc:#e07a6f;--pl:#f7d2ca;--pd:#a94f46;--rgb:224,122,111}
+.p1{--pc:#e8b64c;--pl:#fae6b0;--pd:#a87a1f;--rgb:232,182,76}
+.p2{--pc:#74a9d8;--pl:#cfe4f5;--pd:#46769e;--rgb:116,169,216}
+.p3{--pc:#7fc07f;--pl:#d2ebcc;--pd:#4a8450;--rgb:127,192,127}
+
+#app{
+  height:100vh;height:100dvh;display:flex;flex-direction:column;position:relative;
+  padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  gap:8px;
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar{flex:0 0 auto;height:50px;display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.logo{
+  width:38px;height:38px;border-radius:7px;flex:0 0 auto;display:grid;place-items:center;
+  background:linear-gradient(#e0b079,#bd8753);border:3px solid var(--wood-d);
+  box-shadow:0 3px 0 var(--wood-dd),inset 0 2px 0 rgba(255,255,255,.4);transform:rotate(-4deg);
+}
+.logo svg{width:72%;height:72%;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.25))}
+.brand h1{margin:0;font-size:20px;line-height:1.1;letter-spacing:.04em;color:#4b3323;text-shadow:1px 1px 0 #fff}
+.brand p{margin:1px 0 0;font-size:10px;letter-spacing:.3em;color:#9b7b57}
+.tools{margin-left:auto;display:flex;gap:7px}
+.wood-btn{
+  appearance:none;border:2px solid var(--wood-d);border-radius:6px;cursor:pointer;
+  background:linear-gradient(#e6bd8b,#c9955f);color:#432c19;font-weight:800;font-size:13px;
+  padding:6px 11px;height:34px;box-shadow:0 3px 0 var(--wood-dd),inset 0 2px 0 rgba(255,255,255,.45);
+  transition:transform .08s,box-shadow .08s;font-family:inherit;
+}
+.wood-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--wood-dd),inset 0 2px 0 rgba(255,255,255,.45)}
+.wood-btn.off{opacity:.55;text-decoration:line-through}
+
+/* ---------- 主区 ---------- */
+main{flex:1;min-height:0;display:flex;gap:12px}
+.board-wrap{flex:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+.side{flex:0 0 246px;display:flex;flex-direction:column;gap:8px;min-height:0}
+
+/* ---------- 棋盘 ---------- */
+#board{
+  position:relative;flex:0 0 auto;overflow:hidden;border-radius:14px;
+  border:8px solid #8a5a36;
+  background-color:var(--grass);
+  background-image:
+    linear-gradient(45deg,rgba(255,255,255,.06) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.06) 75%),
+    linear-gradient(45deg,rgba(255,255,255,.06) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.06) 75%);
+  background-size:26px 26px;background-position:0 0,13px 13px;
+  box-shadow:0 8px 0 #5a3a22,0 16px 26px var(--shadow),inset 0 0 0 3px #b07b4e;
+}
+#board.shake{animation:shake .36s}
+@keyframes shake{
+  0%,100%{transform:translate(0,0)}
+  20%{transform:translate(-5px,2px)}
+  40%{transform:translate(5px,-2px)}
+  60%{transform:translate(-3px,-2px)}
+  80%{transform:translate(3px,2px)}
+}
+.grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr)}
+
+/* 格子 */
+.cell{
+  position:relative;margin:4.6%;border-radius:3px;display:grid;place-items:center;
+  background:#f7ead0;border:2px solid #d9c39a;color:#7a5a3c;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 2px 0 rgba(122,79,44,.16);
+  font-size:calc(var(--cell,40px)*.44);line-height:1;
+}
+.cell.colored{
+  background:var(--pl);border-color:var(--pd);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -3px 0 rgba(74,52,39,.06),0 2px 0 rgba(122,79,44,.16);
+}
+.cell.start{background:var(--pc);border-color:var(--pd);box-shadow:inset 0 0 0 2px rgba(255,255,255,.5),0 2px 0 rgba(122,79,44,.22)}
+.cell.start svg{width:68%;height:68%;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.22))}
+.cell.event{
+  background:#e7c8ef;border-color:#a678bf;color:#6a3d7a;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.45),0 2px 0 rgba(90,58,34,.2);
+  animation:eventPulse 2.6s ease-in-out infinite;
+}
+.cell.event .q{font-weight:900;font-size:.72em;text-shadow:1px 1px 0 rgba(255,255,255,.6)}
+@keyframes eventPulse{
+  0%,100%{box-shadow:inset 0 0 0 2px rgba(255,255,255,.4),0 0 0 0 rgba(166,120,191,0),0 2px 0 rgba(90,58,34,.2)}
+  50%{box-shadow:inset 0 0 0 2px rgba(255,255,255,.85),0 0 12px 2px rgba(166,120,191,.55),0 2px 0 rgba(90,58,34,.2)}
+}
+.cell.lane{
+  background:var(--pc);border-color:var(--pd);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),0 2px 0 rgba(122,79,44,.22);
+}
+.cell.lane .chev{color:#fff8e8;font-weight:900;opacity:.95;transform:rotate(var(--rot,0deg));line-height:1;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.cell.lane.goal{
+  background:var(--pd);border-color:#4a3427;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.5),0 2px 0 rgba(74,52,39,.3);
+}
+.cell.lane.goal .star{color:#fff8e8;font-size:.72em;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.cell.seat-off{opacity:.42;filter:saturate(.45)}
+.cell.center{background:#a8d08d;border-color:#6a9a54;color:#fff8e8;font-size:.72em;text-shadow:0 1px 0 rgba(0,0,0,.2)}
+.pond{
+  grid-area:7/7/10/10;border-radius:11px;border:3px solid #6aa8b7;
+  background:
+    radial-gradient(circle at 30% 25%,rgba(255,255,255,.55),rgba(255,255,255,0) 32%),
+    radial-gradient(circle at 70% 70%,rgba(255,255,255,.35),rgba(255,255,255,0) 28%),
+    linear-gradient(180deg,#bfe6ec,#8fc9d8);
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.28),0 2px 0 rgba(90,58,34,.2);
+}
+
+/* 机库 */
+.base{position:relative;background:none;border:0;box-shadow:none}
+.pasture{
+  position:absolute;border-radius:9px;
+  background:var(--pl);
+  box-shadow:
+    0 0 0 3px #9c6a42,
+    0 0 0 5px rgba(255,255,255,.22),
+    0 4px 0 rgba(90,58,34,.22),
+    inset 0 0 0 3px rgba(255,255,255,.42);
+}
+.pasture::before{content:"";position:absolute;inset:4px;border:2px dashed rgba(var(--rgb),.55);border-radius:6px;pointer-events:none}
+.base.inactive{opacity:.42;filter:saturate(.45)}
+.berth{
+  position:absolute;border:2px dashed rgba(var(--rgb),.6);border-radius:6px;
+  background:rgba(255,255,255,.28);
+  transform:translate(-50%,-50%);
+}
+.barn,.tree{position:absolute;pointer-events:none;opacity:.95;filter:drop-shadow(0 2px 0 rgba(90,58,34,.18))}
+.barn svg,.tree svg{width:100%;height:100%;display:block}
+
+/* 骰子 */
+.die-layer{position:absolute;inset:0;z-index:9;pointer-events:none}
+.die-tray{
+  position:absolute;border-radius:10px;pointer-events:none;
+  background:linear-gradient(160deg,#d9a46b,#b9834f);
+  border:2px solid #7a4f2c;
+  box-shadow:0 4px 0 rgba(90,58,34,.3),inset 0 2px 0 rgba(255,255,255,.35);
+  transition:opacity .2s;
+}
+.pdie{
+  position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px;
+  background:none;border:none;padding:0;pointer-events:auto;font-family:inherit;
+  opacity:.8;transition:opacity .2s;
+}
+.pdie.active{opacity:1}
+.pdie:disabled{cursor:default}
+.die-face{
+  width:100%;aspect-ratio:1;position:relative;display:grid;place-items:center;
+  background:linear-gradient(160deg,#fffdf2,#f1e1bf);
+  border:3px solid var(--wood-d);border-radius:8px;
+  box-shadow:0 4px 0 #b07b4e,inset 0 2px 0 #fff;
+}
+.pips{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:60%;height:60%;gap:2px}
+.pips i{width:100%;aspect-ratio:1;background:#4a3427;border-radius:1px;opacity:0;transform:scale(.55);transition:.1s}
+.pips i.on{opacity:1;transform:scale(1)}
+.die-face.empty::after{content:"?";position:absolute;font-size:calc(var(--cell,40px)*.52);font-weight:900;color:#c4ab86}
+.die-name{
+  font-size:calc(var(--cell,40px)*.27);line-height:1.25;padding:0 5px;border-radius:3px;
+  background:var(--pc);color:#fff;border:1.5px solid rgba(74,52,39,.4);white-space:nowrap;
+  box-shadow:0 1px 0 rgba(74,52,39,.25);
+}
+.die-hint{
+  position:absolute;left:50%;top:-16%;transform:translateX(-50%);
+  font-size:calc(var(--cell,40px)*.5);color:#fff8e8;display:none;
+  text-shadow:0 2px 0 rgba(74,52,39,.55);animation:hintBounce .9s ease-in-out infinite;
+}
+.pdie.ready .die-hint{display:block}
+@keyframes hintBounce{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-22%)}}
+.pdie.ready .die-face{
+  animation:dieBounce .8s ease-in-out infinite;
+  box-shadow:0 0 0 4px #fff8e8,0 0 0 7px rgba(var(--rgb),.85),0 0 22px 6px rgba(var(--rgb),.75),0 4px 0 #b07b4e,inset 0 2px 0 #fff;
+}
+.pdie.ready .die-name{animation:namePulse .8s ease-in-out infinite}
+@keyframes namePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.pdie.ready .die-face::after{
+  content:"!";position:absolute;right:-8%;top:-10%;width:34%;height:34%;
+  background:#f2c14e;color:#4a3427;border:2px solid #6b4526;border-radius:50%;
+  display:grid;place-items:center;font-size:calc(var(--cell,40px)*.32);font-weight:900;
+  box-shadow:0 2px 0 rgba(74,52,39,.3);
+}
+.pdie:not(.active){opacity:.66}
+.pdie.active:not(.ready){opacity:.9}
+@keyframes dieBounce{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5%) rotate(2deg)}}
+.pdie.rolling .die-face{animation:dieShake .16s linear infinite}
+@keyframes dieShake{
+  0%{transform:rotate(0) translate(0,0)}
+  25%{transform:rotate(-10deg) translate(-2%,1%)}
+  50%{transform:rotate(8deg) translate(2%,-1%)}
+  75%{transform:rotate(-5deg) translate(-1%,2%)}
+  100%{transform:rotate(0) translate(0,0)}
+}
+
+/* 棋子 */
+.tokens{position:absolute;inset:0;z-index:6;pointer-events:none}
+.token{
+  position:absolute;width:calc(100%/15);height:calc(100%/15);pointer-events:auto;
+  transition:left .18s cubic-bezier(.4,0,.2,1),top .18s cubic-bezier(.4,0,.2,1),transform .18s ease;
+}
+.token .body{
+  position:absolute;inset:1%;display:grid;place-items:center;
+  background:none;border:0;
+}
+.token svg{width:100%;height:100%;display:block;filter:drop-shadow(1px 2px 0 rgba(74,52,39,.3))}
+.token .spinner{position:absolute;inset:0;display:grid;place-items:center;transition:transform .13s ease;transform-origin:50% 50%}
+.token .body.hop{animation:hop .18s ease-in-out}
+@keyframes hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-34%)}}
+.token .body.launch{animation:launch .5s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes launch{
+  0%{transform:scale(.15) rotate(-30deg);opacity:0}
+  55%{transform:scale(1.22) rotate(8deg);opacity:1}
+  100%{transform:scale(1) rotate(0);opacity:1}
+}
+.token .body.swapping{animation:swapSpin .62s ease-in-out}
+@keyframes swapSpin{
+  0%{transform:rotate(0) scale(1)}
+  50%{transform:rotate(180deg) scale(1.35)}
+  100%{transform:rotate(360deg) scale(1)}
+}
+.token.swap-pick{cursor:pointer}
+.token.swap-pick .body{animation:targetPulse .7s ease-in-out infinite}
+.token.swap-pick svg{filter:drop-shadow(0 0 2px #fff8e8) drop-shadow(0 0 6px #ffd86b) drop-shadow(1px 2px 0 rgba(74,52,39,.3))}
+.token.swap-pick::after{
+  content:"⇄";position:absolute;left:50%;top:-52%;transform:translateX(-50%);
+  font-size:calc(var(--cell,40px)*.62);font-weight:900;color:#4a3427;
+  text-shadow:0 1px 0 #fff8e8,0 0 6px #fff8e8;
+  animation:hintBounce .8s ease-in-out infinite;pointer-events:none;
+}
+.token.has-super .body::before{
+  content:"⚡";position:absolute;left:50%;top:-48%;transform:translateX(-50%);
+  font-size:calc(var(--cell,40px)*.46);
+  filter:drop-shadow(0 1px 0 rgba(0,0,0,.3));
+  animation:hintBounce 1s ease-in-out infinite;
+}
+.token.super-pick .body{animation:targetPulse .7s ease-in-out infinite}
+.token.super-pick svg{filter:drop-shadow(0 0 2px #fff8e8) drop-shadow(0 0 6px #ffd86b) drop-shadow(1px 2px 0 rgba(74,52,39,.3))}
+.token.target{cursor:pointer}
+.token.target .body{animation:targetPulse .7s ease-in-out infinite}
+.token.target svg{filter:drop-shadow(0 0 2px #fff8e8) drop-shadow(0 0 5px #ffd86b) drop-shadow(1px 2px 0 rgba(74,52,39,.3))}
+@keyframes targetPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.token.gone{opacity:0;pointer-events:none;transition:opacity .5s}
+
+/* 特效层 */
+.fx-layer{position:absolute;inset:0;z-index:12;pointer-events:none;overflow:hidden}
+.fx-sign{
+  position:absolute;transform:translate(-50%,-50%);white-space:nowrap;
+  background:#fff8e8;border:3px solid var(--wood-d);border-radius:6px;
+  padding:3px 9px;font-size:calc(var(--cell,40px)*.31);font-weight:800;color:#4a3427;
+  box-shadow:0 3px 0 rgba(74,52,39,.35);
+  animation:fxUp 1.25s ease forwards;
+}
+@keyframes fxUp{
+  0%{opacity:0;transform:translate(-50%,-15%) scale(.7)}
+  15%{opacity:1;transform:translate(-50%,-45%) scale(1.05)}
+  75%{opacity:1}
+  100%{opacity:0;transform:translate(-50%,-165%) scale(1)}
+}
+.particle{
+  position:absolute;width:calc(var(--cell,40px)*.17);height:calc(var(--cell,40px)*.17);
+  border-radius:1px;animation:burst .75s ease-out forwards;
+}
+@keyframes burst{
+  0%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.3)}
+}
+.mini-die{
+  position:absolute;width:calc(var(--cell,40px)*.95);height:calc(var(--cell,40px)*.95);
+  transform:translate(-50%,-50%);background:#fff8e8;border:3px solid var(--wood-d);
+  border-radius:6px;display:grid;place-items:center;box-shadow:0 4px 0 rgba(74,52,39,.35);
+  animation:miniPop .22s cubic-bezier(.2,1.4,.4,1);z-index:3;
+}
+.mini-die .pips{width:62%;height:62%}
+@keyframes miniPop{from{transform:translate(-50%,-50%) scale(.3)}to{transform:translate(-50%,-50%) scale(1)}}
+.mini-die.settle{animation:miniSettle .3s ease}
+@keyframes miniSettle{0%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.18)}100%{transform:translate(-50%,-50%) scale(1)}}
+
+/* 提示条 */
+.toasts{position:absolute;left:50%;top:1.4%;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;width:94%}
+.toast{
+  padding:5px 13px;border-radius:6px;font-size:14px;font-weight:800;color:#4a3427;white-space:nowrap;
+  background:#fff8e8;border:3px solid var(--wood-d);box-shadow:0 3px 0 rgba(74,52,39,.3);
+  opacity:0;transform:translateY(-8px) scale(.95);transition:.2s;max-width:100%;overflow:hidden;text-overflow:ellipsis;
+}
+.toast.in{opacity:1;transform:translateY(0) scale(1)}
+
+/* ---------- 侧栏 ---------- */
+.panel{background:var(--paper);border:3px solid #9c6a42;border-radius:8px;box-shadow:0 4px 0 rgba(90,58,34,.22)}
+.turn-panel{flex:0 0 auto;padding:9px 11px;position:relative;overflow:hidden}
+.turn-panel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--pc)}
+.turn-top{display:flex;align-items:center;gap:7px}
+.turn-dot{width:10px;height:10px;border-radius:2px;background:var(--pc);border:2px solid rgba(74,52,39,.4);flex:0 0 auto}
+.turn-name{font-weight:900;font-size:15px;letter-spacing:.02em}
+.turn-tag{margin-left:auto;font-size:10px;font-weight:800;color:#8a6a4a;background:#f2e3c4;border:1.5px solid #d9c39a;padding:1px 5px;border-radius:3px}
+.turn-hint{margin-top:5px;font-size:12.5px;color:#8a6a4a;line-height:1.35;min-height:17px}
+
+.players{flex:0 0 auto;display:flex;flex-direction:column;gap:5px}
+.pcard{
+  display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:6px;
+  background:var(--paper);border:2px solid #e3d0ae;opacity:.7;transition:.2s;
+}
+.pcard.active{border-color:var(--pd);background:linear-gradient(90deg,var(--pl),var(--paper));opacity:1;box-shadow:0 2px 0 rgba(90,58,34,.16)}
+.pcard .chip{width:12px;height:12px;border-radius:2px;background:var(--pc);border:2px solid rgba(74,52,39,.45);flex:0 0 auto}
+.pcard .pname{font-weight:800;font-size:13px;white-space:nowrap}
+.pcard .ptag{margin-left:auto;font-size:9.5px;color:#9b7b57}
+.pcard .planes{display:flex;gap:2px;margin-left:4px}
+.pcard .planes i{width:9px;height:9px;border-radius:2px;background:#e7d6b5;border:1px solid #cbb38b}
+.pcard .planes i.on{background:var(--pc);border-color:var(--pd)}
+.pcard .pdrunk{font-size:9.5px;line-height:1.5;background:#f2c14e;color:#4a3427;border:1px solid #b98a2e;border-radius:3px;padding:0 3px;white-space:nowrap;margin-left:2px}
+.pcard .psuper{font-size:9.5px;line-height:1.5;background:#cfe4f5;color:#2f5f86;border:1px solid #74a9d8;border-radius:3px;padding:0 3px;white-space:nowrap;margin-left:2px}
+.pdie.drunk .die-face::before{content:"🍺";position:absolute;left:-15%;top:-17%;font-size:calc(var(--cell,40px)*.4);filter:drop-shadow(0 1px 0 rgba(0,0,0,.25));}
+.token .spinner.drunk-wobble{animation:drunkWobble .5s ease-in-out 3}
+@keyframes drunkWobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+
+.log{flex:1;min-height:54px;overflow-y:auto;padding:7px 9px;font-size:12px;line-height:1.5;color:#6b5238;-webkit-overflow-scrolling:touch}
+.log .lentry{display:flex;gap:5px;align-items:flex-start;padding:2px 0;border-bottom:1px dashed rgba(156,106,66,.18)}
+.log .lentry:last-child{border-bottom:none}
+.log .lentry i{width:6px;height:6px;border-radius:1px;margin-top:5px;flex:0 0 auto}
+.log .lentry span{flex:1;word-break:break-word}
+
+/* ---------- 浮层 ---------- */
+.overlay{
+  position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;
+  background:rgba(74,52,39,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  opacity:0;pointer-events:none;transition:opacity .22s;
+}
+.overlay.show{opacity:1;pointer-events:auto}
+.card{
+  width:min(430px,92vw);max-height:90dvh;overflow-y:auto;
+  background:var(--paper);border:4px solid #8a5a36;border-radius:10px;
+  padding:20px 20px 18px;position:relative;
+  box-shadow:0 8px 0 rgba(90,58,34,.35),0 22px 40px rgba(90,58,34,.35),inset 0 0 0 2px rgba(255,255,255,.6);
+  transform:translateY(10px) scale(.97);transition:transform .25s cubic-bezier(.2,.9,.3,1.3);
+}
+.overlay.show .card{transform:translateY(0) scale(1)}
+.card h2{margin:0;font-size:24px;letter-spacing:.03em;color:#4b3323}
+.card h3{margin:0;font-size:19px;color:#4b3323}
+.card p{margin:6px 0 0;font-size:13px;line-height:1.55;color:#8a6a4a}
+.primary{
+  width:100%;height:50px;margin-top:16px;cursor:pointer;font-family:inherit;
+  border:3px solid #4f7a3a;border-radius:8px;color:#fff;font-size:18px;font-weight:900;letter-spacing:.08em;
+  background:linear-gradient(#93cf7d,#6aab55);
+  box-shadow:0 5px 0 #3f5f2e,inset 0 2px 0 rgba(255,255,255,.45);
+  text-shadow:0 2px 0 rgba(0,0,0,.18);transition:.08s;
+}
+.primary:active{transform:translateY(3px);box-shadow:0 2px 0 #3f5f2e,inset 0 2px 0 rgba(255,255,255,.45)}
+
+.startcard{width:min(430px,92vw)}
+.start-hero{display:flex;align-items:center;gap:11px}
+.start-hero .big{
+  width:54px;height:54px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;
+  background:linear-gradient(#e0b079,#bd8753);border:3px solid var(--wood-d);
+  box-shadow:0 4px 0 var(--wood-dd),inset 0 2px 0 rgba(255,255,255,.4);transform:rotate(-5deg);
+}
+.start-hero .big svg{width:72%;height:72%}
+.start-hero p{margin:2px 0 0;font-size:11px;letter-spacing:.18em;color:#9b7b57}
+.start-desc{margin-top:12px!important;font-size:12.5px!important;color:#8a6a4a!important}
+.srow{display:flex;align-items:center;gap:10px;margin-top:14px}
+.srow .lbl{font-size:13px;font-weight:700;color:#6b5238;flex:1}
+.seg{display:inline-flex;background:#f0e0c0;border:2px solid #c9ab7f;border-radius:6px;padding:2px;gap:2px}
+.seg button{
+  appearance:none;border:none;background:transparent;color:#8a6a4a;font-family:inherit;
+  font-size:12.5px;font-weight:800;padding:5px 11px;border-radius:4px;cursor:pointer;min-width:38px;
+}
+.seg button.on{background:#8a5a36;color:#fff8e8;box-shadow:0 2px 0 #5a3a22}
+.plist{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.prow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;background:#fdf2da;border:2px solid #e3d0ae}
+.prow .dot{width:12px;height:12px;border-radius:2px;border:2px solid rgba(74,52,39,.4);flex:0 0 auto}
+.prow .pname{font-size:13px;font-weight:800;flex:0 0 auto;min-width:36px}
+.swatches{display:flex;gap:5px;margin-right:auto;padding-left:2px}
+.sw{width:17px;height:17px;border-radius:50%;border:2px solid rgba(74,52,39,.3);padding:0;cursor:pointer;background:var(--pc);opacity:.38;transition:transform .12s,opacity .12s,box-shadow .12s}
+.sw.on{opacity:1;transform:scale(1.16);border-color:#fff8e8;box-shadow:0 0 0 2px var(--pd)}
+.prow .seg{padding:1px}
+.prow .seg button{min-width:42px;padding:4px 8px;font-size:11.5px}
+.switchrow{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12.5px;color:#6b5238;cursor:pointer}
+.switchrow input{appearance:none;width:40px;height:22px;border-radius:11px;background:#dcc9a4;border:2px solid #b99a6e;position:relative;transition:.2s;flex:0 0 auto;cursor:pointer}
+.switchrow input::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:#fffaf0;top:2px;left:2px;transition:.2s;box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.switchrow input:checked{background:#8fbf6a;border-color:#5f8f42}
+.switchrow input:checked::after{left:20px}
+.legend{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.legend .li{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#6b5238;background:#fdf2da;border:2px solid #e3d0ae;border-radius:5px;padding:4px 6px}
+.legend .li b{font-size:11.5px}
+.legend .dot{width:8px;height:8px;border-radius:1px;flex:0 0 auto}
+.tiny{margin-top:10px!important;font-size:11px!important;color:#a98a63!important;text-align:center}
+
+/* 规则 */
+.rules ul{margin:12px 0 0;padding-left:18px;color:#6b5238;font-size:13px;line-height:1.8}
+.rules li::marker{color:#8fbf6a}
+.rules b{color:#4b3323}
+
+/* 胜利 */
+.wincard{text-align:center}
+.win-icon{font-size:52px;line-height:1;margin-bottom:6px;animation:miniPop .5s cubic-bezier(.2,1.4,.4,1)}
+.win-sub{color:#8a6a4a;font-size:13px;margin-top:4px}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:8px;height:12px;border-radius:1px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(640deg)}}
+
+/* ---------- 竖屏 ---------- */
+@media (max-aspect-ratio: 5/6){
+  main{flex-direction:column;gap:8px}
+  .board-wrap{flex:0 0 auto}
+  .side{flex:1 1 auto;flex-direction:column;gap:6px;width:100%;min-height:0}
+  .turn-panel{flex:0 0 auto;padding:7px 10px}
+  .turn-hint{margin-top:3px;font-size:11.5px;min-height:15px}
+  .players{flex:0 0 auto;display:flex;flex-direction:row;gap:5px}
+  .players .pcard{flex:1 1 0;min-width:0}
+  .pcard{padding:4px 6px;gap:5px}
+  .pcard .ptag,.pcard .planes{display:none}
+  .pcard .pname{font-size:11.5px}
+  .log{display:block;flex:1 1 auto;min-height:54px}
+  .topbar{height:44px}
+  .brand h1{font-size:18px}
+  .brand p{font-size:9px}
+  .logo{width:34px;height:34px}
+  .wood-btn{height:31px;font-size:12px;padding:4px 9px}
+}
+@media (max-width: 560px){
+  .brand p{display:none}
+  .side{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" id="brandPlane"></div>
+      <div>
+        <h1>云端飞行棋</h1>
+        <p>像素农场版</p>
+      </div>
+    </div>
+    <div class="tools">
+      <button class="wood-btn" id="btnRules">规则</button>
+      <button class="wood-btn" id="btnSound">音效</button>
+      <button class="wood-btn" id="btnRestart">重开</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="board-wrap" id="boardWrap">
+      <div id="board">
+        <div class="grid" id="grid"></div>
+        <div class="tokens" id="tokens"></div>
+        <div class="die-layer" id="dieLayer"></div>
+        <div class="fx-layer" id="fxLayer"></div>
+        <div class="toasts" id="toasts"></div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="panel turn-panel" id="turnPanel">
+        <div class="turn-top">
+          <span class="turn-dot" id="turnDot"></span>
+          <span class="turn-name" id="turnName">准备开始</span>
+          <span class="turn-tag" id="turnTag"></span>
+        </div>
+        <div class="turn-hint" id="turnHint">点你自己的骰子开始</div>
+      </div>
+      <div class="players" id="players"></div>
+      <div class="panel log" id="log"></div>
+    </aside>
+  </main>
+</div>
+
+<!-- 开始界面 -->
+<div class="overlay show" id="startScreen">
+  <div class="card startcard">
+    <div class="start-hero">
+      <div class="big" id="startPlane"></div>
+      <div>
+        <h2>云端飞行棋</h2>
+        <p>像素农场版</p>
+      </div>
+    </div>
+    <p class="start-desc">每人一颗骰子，面对面轮流飞 · 踩中命运格立刻生效</p>
+
+    <div class="srow">
+      <span class="lbl">玩家人数</span>
+      <div class="seg" id="countSeg">
+        <button data-count="2" class="on">2</button>
+        <button data-count="3">3</button>
+        <button data-count="4">4</button>
+      </div>
+    </div>
+
+    <div class="plist" id="plist"></div>
+
+    <label class="switchrow">
+      <span style="flex:1">快速模式 · 2 架飞机到达终点即获胜</span>
+      <input type="checkbox" id="quickMode">
+    </label>
+
+    <div class="legend">
+      <div class="li"><i class="dot" style="background:#e8b64c"></i><span><b>醉骰子</b> 后退</span></div>
+      <div class="li"><i class="dot" style="background:#e07a6f"></i><span><b>爆炸点</b> 随机炸飞</span></div>
+      <div class="li"><i class="dot" style="background:#74a9d8"></i><span><b>超级飞行</b> 双倍前进</span></div>
+      <div class="li"><i class="dot" style="background:#7fc07f"></i><span><b>大挪移</b> 交换位置</span></div>
+    </div>
+
+    <button class="primary" id="btnStart">开始飞行</button>
+    <p class="tiny">骰子就在每个人的机库旁边，轮到你时点自己的那颗</p>
+  </div>
+</div>
+
+<!-- 规则 -->
+<div class="overlay" id="rulesModal">
+  <div class="card rules">
+    <h3>怎么玩</h3>
+    <ul>
+      <li><b>每人一颗骰子</b>，就在自己的机库旁边。轮到你时点自己的骰子。</li>
+      <li>掷到 <b>6 才能起飞</b>，掷到 6 还能再掷一次。</li>
+      <li>落在<b>自己颜色</b>的格子上，额外向前飞 <b>4 格</b>。</li>
+      <li>撞上对手的飞机，会把它<b>送回机库</b>。</li>
+      <li>踩到紫色 <b>?</b> 格会立刻触发命运，不用抽卡。</li>
+      <li>进入自己的彩色跑道后，要<b>正好</b>走到终点。</li>
+      <li>先让全部 4 架飞机到达终点即获胜；快速模式下 <b>2 架</b>即可。</li>
+    </ul>
+    <h3 style="margin-top:16px;font-size:16px">四种命运</h3>
+    <ul>
+      <li><b>醉骰子</b>：下一回合摇到几，就<b>往后退几格</b>。</li>
+      <li><b>爆炸点</b>：原地爆炸，被炸到<b>随机一格</b>。</li>
+      <li><b>超级飞行</b>：下一次移动<b>这架飞机</b>时前进点数 ×2；也可以改选别的飞机普通走，双倍会一直留着。</li>
+      <li><b>乾坤大挪移</b>：选一位对手，<b>直接交换两个棋子的位置</b>；换过去踩到命运格也不会触发。</li>
+    </ul>
+    <button class="primary" data-close>知道了</button>
+  </div>
+</div>
+
+<!-- 胜利 -->
+<div class="overlay" id="winModal">
+  <div class="card wincard">
+    <div class="win-icon">🏆</div>
+    <h2 id="winTitle">红方获胜！</h2>
+    <p class="win-sub" id="winSub"></p>
+    <button class="primary" id="btnAgain">再来一局</button>
+  </div>
+</div>
+
+<div class="confetti" id="confetti"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ========================================================
+   常量
+   ======================================================== */
+const RING = [
+  [6,1],[6,2],[6,3],[6,4],[6,5],
+  [5,6],[4,6],[3,6],[2,6],[1,6],[0,6],
+  [0,7],
+  [0,8],[1,8],[2,8],[3,8],[4,8],[5,8],
+  [6,9],[6,10],[6,11],[6,12],[6,13],[6,14],
+  [7,14],
+  [8,14],[8,13],[8,12],[8,11],[8,10],[8,9],
+  [9,8],[10,8],[11,8],[12,8],[13,8],[14,8],
+  [14,7],
+  [14,6],[13,6],[12,6],[11,6],[10,6],[9,6],
+  [8,5],[8,4],[8,3],[8,2],[8,1],[8,0],
+  [7,0],
+  [6,0]
+];
+const START = [0,13,26,39];
+const BASE = [[0,0],[0,9],[9,9],[9,0]];
+const MIRROR = [[0,0],[0,1],[1,1],[1,0]]; // [mirrorRow, mirrorCol]
+const LANES = [
+  [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
+  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
+  [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
+  [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]
+];
+const LANE_ROT = [0,90,180,270];
+const LAST_RING = 50;
+const GOAL = 56;
+const EVENT_CELLS = new Set([6,19,32,45]);   // 四个命运格，每个方向一个
+const STEP_MS = 180;                          // 每走一格的时间（比 v1 慢，配合缓动和小跳）
+const BERTHS = [[3.01,3.01],[3.01,4.49],[4.49,3.01],[4.49,4.49]]; // 牧场内 4 个停机位（机库局部坐标）
+const DIE_BOX = [0.30,0.30,1.45,1.85];        // 骰子按钮在机库角落的 [top,left,w,h]
+const PASTURE = [1.9,1.9,3.7,3.7];            // 缩小后的牧场围栏 [top,left,w,h]
+
+const COLORS = [
+  {name:"红方", main:"#e07a6f", light:"#f7d2ca", dark:"#a94f46", rgb:"224,122,111"},
+  {name:"黄方", main:"#e8b64c", light:"#fae6b0", dark:"#a87a1f", rgb:"232,182,76"},
+  {name:"蓝方", main:"#74a9d8", light:"#cfe4f5", dark:"#46769e", rgb:"116,169,216"},
+  {name:"绿方", main:"#7fc07f", light:"#d2ebcc", dark:"#4a8450", rgb:"127,192,127"}
+];
+
+/* 像素小飞机（11 × 8） */
+const PLANE_ART = [
+  "........##",
+  ".......###",
+  "......####",
+  ".....#####",
+  "....######",
+  "...######.",
+  "..#####...",
+  ".#####....",
+  "####......",
+  "##........"
+];
+function planeSVG(fill){
+  let rects = "";
+  for(let y=0;y<PLANE_ART.length;y++){
+    const row = PLANE_ART[y];
+    for(let x=0;x<row.length;x++){
+      if(row[x] === "#") rects += '<rect x="'+x+'" y="'+y+'" width="1" height="1"/>';
+    }
+  }
+  return '<svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><g fill="'+(fill||"#fff8e8")+'">'+rects+'</g></svg>';
+}
+
+
+/* 像素小谷仓（10 × 9） */
+const BARN_ART = [
+  "...RRRR...",
+  "..RRRRRR..",
+  ".RRRRRRRR.",
+  "RRRRRRRRRR",
+  "WWWWWWWWWW",
+  "WWWW..WWWW",
+  "WWWDDDDWWW",
+  "WWWDDDDWWW",
+  "WWWDDDDWWW"
+];
+function barnSVG(roof){
+  const map = {R:roof,W:"#f7e9cc",D:"#8a5a36"};
+  let out = "";
+  for(let y=0;y<BARN_ART.length;y++){
+    const row = BARN_ART[y];
+    for(let x=0;x<row.length;x++){
+      const ch = row[x];
+      if(map[ch]) out += '<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+map[ch]+'"/>';
+    }
+  }
+  return '<svg viewBox="0 0 10 9" shape-rendering="crispEdges" aria-hidden="true">'+out+'</svg>';
+}
+
+
+/* 像素小树 */
+const TREE_ART = [
+  "..GG..",
+  ".GGGG.",
+  "GGGGGG",
+  "GGGGGG",
+  ".GGGG.",
+  "..TT..",
+  "..TT.."
+];
+function treeSVG(){
+  const map = {G:"#5f9a4a", T:"#8a5a36"};
+  let out = "";
+  for(let y=0;y<TREE_ART.length;y++){
+    const row = TREE_ART[y];
+    for(let x=0;x<row.length;x++){
+      const ch = row[x];
+      if(map[ch]) out += '<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+map[ch]+'"/>';
+    }
+  }
+  return '<svg viewBox="0 0 6 7" shape-rendering="crispEdges" aria-hidden="true">'+out+'</svg>';
+}
+
+
+/* 像素小旗子（起飞点标记） */
+const FLAG_ART = [
+  "..F.....",
+  "..FFFF..",
+  "..FFFFFF",
+  "..FFFF..",
+  "..F.....",
+  "..F.....",
+  "..F.....",
+  "..F.....",
+  "..F....."
+];
+function flagSVG(){
+  let out = "";
+  for(let y=0;y<FLAG_ART.length;y++){
+    const row = FLAG_ART[y];
+    for(let x=0;x<row.length;x++){
+      if(row[x] === "F") out += '<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="#fff8e8"/>';
+    }
+  }
+  return '<svg viewBox="0 0 8 9" shape-rendering="crispEdges" aria-hidden="true">'+out+'</svg>';
+}
+
+
+/* 像素小飞机棋子（18×18，带描边和驾驶舱） */
+const TOKEN_PLANE_ART = [
+  "..................",
+  "..................",
+  "........##........",
+  "........##........",
+  "........##........",
+  "........##........",
+  "........##........",
+  "......######......",
+  ".....########.....",
+  "...############...",
+  "..#####.##.#####..",
+  "..#.....##.....#..",
+  "........##........",
+  "........##........",
+  ".......####.......",
+  "......##..##......",
+  "..................",
+  ".................."
+];
+function tokenPlaneSVG(pl){
+  const art = TOKEN_PLANE_ART;
+  const h = art.length, w = art[0].length;
+  const has = (y,x)=>y>=0 && y<h && x>=0 && x<w && art[y][x]==="#";
+  let minX=w, maxX=-1, minY=h, maxY=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    if(has(y,x)){
+      if(x<minX) minX=x;
+      if(x>maxX) maxX=x;
+      if(y<minY) minY=y;
+      if(y>maxY) maxY=y;
+    }
+  }
+  let out = "";
+  for(let y=minY-1;y<=maxY+1;y++){
+    for(let x=minX-1;x<=maxX+1;x++){
+      if(has(y,x)){
+        const cockpit = (y>=2 && y<=3 && x>=8 && x<=9);
+        out += '<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+(cockpit ? "#fff8e8" : pl.def.main)+'"/>';
+      }else if(has(y-1,x)||has(y+1,x)||has(y,x-1)||has(y,x+1)){
+        out += '<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+pl.def.dark+'"/>';
+      }
+    }
+  }
+  const pad = .5;
+  const vw = (maxX-minX+1) + 2 + 2*pad;
+  const vh = (maxY-minY+1) + 2 + 2*pad;
+  return '<svg viewBox="'+(minX-1-pad)+' '+(minY-1-pad)+' '+vw+' '+vh+'" shape-rendering="crispEdges" aria-hidden="true">'+out+'</svg>';
+}
+
+const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+
+/* ========================================================
+   状态
+   ======================================================== */
+const state = {
+  players: [],
+  turn: 0,
+  phase: "ready",
+  roll: 0,
+  rollCount: 0,
+  goalPlanes: 4,
+  gameOver: false,
+  candidates: null,
+  superOption: false,
+  choiceResolver: null,
+  rollResolver: null,
+  waitingPlayer: null,
+  swapTargets: null,
+  swapResolver: null,
+  forcedRoll: null,
+  forcedEvent: null,
+  lastEvent: null,
+  winner: null,
+  started: false
+};
+let SPEED = 1;
+let gameId = 0;
+const setup = {
+  count: 2,
+  players: [
+    {ai:false, color:0},
+    {ai:false, color:1},
+    {ai:false, color:2},
+    {ai:false, color:3}
+  ],
+  quick: false
+};
+
+/* ========================================================
+   DOM
+   ======================================================== */
+const $ = (id)=>document.getElementById(id);
+const boardEl = $("board"), gridEl = $("grid"), tokensEl = $("tokens"), dieLayer = $("dieLayer"),
+      fxLayer = $("fxLayer"), toastsEl = $("toasts"), playersEl = $("players"), logEl = $("log"),
+      turnPanel = $("turnPanel"), turnDot = $("turnDot"), turnNameEl = $("turnName"), turnTagEl = $("turnTag"), turnHintEl = $("turnHint"),
+      startScreen = $("startScreen"), rulesModal = $("rulesModal"), winModal = $("winModal"),
+      winTitle = $("winTitle"), winSub = $("winSub"), plistEl = $("plist"), countSeg = $("countSeg"),
+      quickModeEl = $("quickMode"), confettiEl = $("confetti");
+
+/* ========================================================
+   工具
+   ======================================================== */
+const sleep = (ms)=>{
+  const gid = gameId;
+  return new Promise(r=>{
+    setTimeout(()=>{ if(gid === gameId) r(); }, Math.max(0, ms*SPEED));
+  });
+};
+const rand = (n)=>Math.floor(Math.random()*n);
+const pick = (arr)=>arr[rand(arr.length)];
+const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
+
+/* ========================================================
+   音效（轻量合成，无外部文件）
+   ======================================================== */
+let actx = null;
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+};
+let muted = store.get("fc_muted") === "1";
+function audioCtx(){
+  if(muted) return null;
+  try{
+    if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if(actx.state === "suspended") actx.resume();
+    return actx;
+  }catch(e){ return null; }
+}
+let noiseBuf = null;
+function getNoise(ctx){
+  if(noiseBuf && noiseBuf.sampleRate === ctx.sampleRate) return noiseBuf;
+  const len = Math.floor(ctx.sampleRate * 1.2);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i] = Math.random()*2 - 1;
+  noiseBuf = buf;
+  return buf;
+}
+function envGain(g, t0, vol, attack, decay){
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + decay);
+}
+/* 木鱼/木块的敲击声 */
+function woodTone(freq, vol, when, dur){
+  const ctx = audioCtx(); if(!ctx) return;
+  const t0 = ctx.currentTime + (when||0);
+  const d = dur || .08;
+  const src = ctx.createBufferSource(); src.buffer = getNoise(ctx);
+  const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = freq; bp.Q.value = 7;
+  const g = ctx.createGain(); envGain(g, t0, vol, .002, d);
+  src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+  src.start(t0); src.stop(t0 + d + .06);
+  const o = ctx.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(freq*.55, t0);
+  const g2 = ctx.createGain(); envGain(g2, t0, vol*.45, .003, d*.7);
+  o.connect(g2); g2.connect(ctx.destination); o.start(t0); o.stop(t0 + d + .1);
+}
+/* 马林巴/木琴：偏自然的木质音 */
+function marimba(freq, vol, when, dur){
+  const ctx = audioCtx(); if(!ctx) return;
+  const t0 = ctx.currentTime + (when||0);
+  const d = dur || .4;
+  [[1,1],[3.93,.3],[9.2,.1]].forEach(([m,a])=>{
+    const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = freq*m;
+    const g = ctx.createGain();
+    envGain(g, t0, vol*a, .004, d/(1+m*.6));
+    o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + d + .1);
+  });
+  woodTone(freq*2.5, vol*.18, when, .025);
+}
+/* 风铃/钟声 */
+function chime(freq, vol, when, dur){
+  const ctx = audioCtx(); if(!ctx) return;
+  const t0 = ctx.currentTime + (when||0);
+  const d = dur || .9;
+  [[1,1],[2.01,.5],[2.99,.25],[4.21,.12]].forEach(([m,a])=>{
+    const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = freq*m;
+    const g = ctx.createGain();
+    envGain(g, t0, vol*a, .008, d/(1+m*.45));
+    o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + d + .1);
+  });
+}
+/* 风声/掠过 */
+function whoosh(when, up){
+  const ctx = audioCtx(); if(!ctx) return;
+  const t0 = ctx.currentTime + (when||0);
+  const src = ctx.createBufferSource(); src.buffer = getNoise(ctx);
+  const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = .8;
+  bp.frequency.setValueAtTime(up ? 260 : 1300, t0);
+  bp.frequency.exponentialRampToValueAtTime(up ? 1500 : 300, t0 + .4);
+  const g = ctx.createGain(); envGain(g, t0, .05, .05, .4);
+  src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+  src.start(t0); src.stop(t0 + .55);
+}
+/* 小鸟啾啾 */
+function bird(when){
+  const ctx = audioCtx(); if(!ctx) return;
+  const base = ctx.currentTime + (when||0);
+  [0,.13].forEach((off,i)=>{
+    const t0 = base + off;
+    const o = ctx.createOscillator(); o.type = "sine";
+    o.frequency.setValueAtTime(1700 + i*250, t0);
+    o.frequency.exponentialRampToValueAtTime(2500 + i*300, t0 + .06);
+    o.frequency.exponentialRampToValueAtTime(1900 + i*200, t0 + .12);
+    const g = ctx.createGain(); envGain(g, t0, .022, .01, .11);
+    o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + .16);
+  });
+}
+/* 低沉的“咚” */
+function thud(when, vol){
+  const ctx = audioCtx(); if(!ctx) return;
+  const t0 = ctx.currentTime + (when||0);
+  const o = ctx.createOscillator(); o.type = "sine";
+  o.frequency.setValueAtTime(110, t0);
+  o.frequency.exponentialRampToValueAtTime(45, t0 + .25);
+  const g = ctx.createGain(); envGain(g, t0, vol||.07, .004, .3);
+  o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + .4);
+  const src = ctx.createBufferSource(); src.buffer = getNoise(ctx);
+  const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 500;
+  const g2 = ctx.createGain(); envGain(g2, t0, (vol||.07)*.5, .004, .15);
+  src.connect(lp); lp.connect(g2); g2.connect(ctx.destination);
+  src.start(t0); src.stop(t0 + .3);
+}
+/* 轻轻的“噗” */
+function pop(when){
+  const ctx = audioCtx(); if(!ctx) return;
+  const t0 = ctx.currentTime + (when||0);
+  const src = ctx.createBufferSource(); src.buffer = getNoise(ctx);
+  const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 600 + rand(300); bp.Q.value = 4;
+  const g = ctx.createGain(); envGain(g, t0, .05, .002, .05);
+  src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+  src.start(t0); src.stop(t0 + .12);
+}
+function sfx(kind){
+  if(muted) return;
+  if(kind==="click") woodTone(760, .025, 0, .05);
+  else if(kind==="tick") woodTone(900 + rand(260), .01, 0, .035);
+  else if(kind==="settle"){ woodTone(480, .045, 0, .07); marimba(196, .035, .06, .3); }
+  else if(kind==="step") woodTone(620, .01, 0, .04);
+  else if(kind==="launch"){ whoosh(0, true); bird(.08); }
+  else if(kind==="jump"){ marimba(523, .04, 0, .3); marimba(659, .04, .08, .3); marimba(784, .04, .16, .35); }
+  else if(kind==="hit"){ thud(0, .06); marimba(220, .03, .06, .3); }
+  else if(kind==="event"){ chime(880, .035, 0, .7); chime(1174, .025, .1, .7); }
+  else if(kind==="drunk"){ pop(0); pop(.16); marimba(300, .03, .05, .35); marimba(260, .025, .2, .4); }
+  else if(kind==="bomb"){ thud(0, .09); pop(.05); }
+  else if(kind==="super"){ whoosh(0, true); marimba(659, .04, .05, .3); marimba(880, .04, .14, .4); }
+  else if(kind==="swap"){ woodTone(680, .03, 0, .05); woodTone(520, .03, .07, .06); chime(784, .025, .12, .5); }
+  else if(kind==="arrive"){ chime(784, .05, 0, .8); chime(1046, .035, .1, .8); }
+  else if(kind==="win"){ [523,659,784,1046,1318].forEach((f,i)=>marimba(f, .05, i*.12, .6)); }
+}
+
+/* ========================================================
+   棋盘
+   ======================================================== */
+function makeCell(r,c,cls,html){
+  const d = document.createElement("div");
+  d.className = "cell " + cls;
+  d.style.gridArea = (r+1)+"/"+(c+1)+"/"+(r+2)+"/"+(c+2);
+  if(html) d.innerHTML = html;
+  gridEl.appendChild(d);
+  return d;
+}
+
+// 机库内局部坐标 → 全场格子坐标（0~15）
+function basePoint(pi,u,v){
+  const [r0,c0] = BASE[pi], [mu,mv] = MIRROR[pi];
+  return {r: r0 + (mu ? 6-u : u), c: c0 + (mv ? 6-v : v)};
+}
+function baseRect(pi,u,v,w,h){
+  const [r0,c0] = BASE[pi], [mu,mv] = MIRROR[pi];
+  return {
+    r: r0 + (mu ? 6-u-h : u),
+    c: c0 + (mv ? 6-v-w : v),
+    w: w, h: h
+  };
+}
+function pctRect(rect){
+  return {
+    left: rect.c/15*100,
+    top: rect.r/15*100,
+    w: rect.w/15*100,
+    h: rect.h/15*100
+  };
+}
+
+function buildBoard(){
+  gridEl.innerHTML = "";
+
+  // 中央小池塘
+  const pond = document.createElement("div");
+  pond.className = "pond";
+  gridEl.appendChild(pond);
+
+  // 四个机库
+  COLORS.forEach((col,i)=>{
+    const [r0,c0] = BASE[i];
+    const b = document.createElement("div");
+    b.className = "base p"+i;
+    b.dataset.p = i;
+    b.style.gridArea = (r0+1)+"/"+(c0+1)+"/"+(r0+7)+"/"+(c0+7);
+
+    // 缩小的牧场围栏
+    const pas = document.createElement("div");
+    pas.className = "pasture";
+    const pr = baseRect(i, PASTURE[0], PASTURE[1], PASTURE[2], PASTURE[3]);
+    pas.style.left = ((pr.c - c0)/6*100)+"%";
+    pas.style.top = ((pr.r - r0)/6*100)+"%";
+    pas.style.width = (PASTURE[2]/6*100)+"%";
+    pas.style.height = (PASTURE[3]/6*100)+"%";
+
+    BERTHS.forEach(([u,v])=>{
+      const berth = document.createElement("i");
+      berth.className = "berth";
+      berth.style.left = ((v - PASTURE[1])/PASTURE[2]*100)+"%";
+      berth.style.top = ((u - PASTURE[0])/PASTURE[3]*100)+"%";
+      berth.style.width = (0.95/PASTURE[2]*100)+"%";
+      berth.style.height = (0.95/PASTURE[3]*100)+"%";
+      pas.appendChild(berth);
+    });
+    b.appendChild(pas);
+
+    const barn = document.createElement("div");
+    barn.className = "barn";
+    const br = baseRect(i, 0.25, 3.4, 1.35, 1.35);
+    barn.style.left = ((br.c - c0)/6*100)+"%";
+    barn.style.top = ((br.r - r0)/6*100)+"%";
+    barn.style.width = (1.35/6*100)+"%";
+    barn.style.height = (1.35/6*100)+"%";
+    barn.innerHTML = barnSVG(col.dark);
+    b.appendChild(barn);
+
+    const tree = document.createElement("div");
+    tree.className = "tree";
+    const tr = baseRect(i, 4.85, 0.75, 0.95, 0.95);
+    tree.style.left = ((tr.c - c0)/6*100)+"%";
+    tree.style.top = ((tr.r - r0)/6*100)+"%";
+    tree.style.width = (0.95/6*100)+"%";
+    tree.style.height = (0.95/6*100)+"%";
+    tree.innerHTML = treeSVG();
+    b.appendChild(tree);
+
+    gridEl.appendChild(b);
+  });
+
+  // 环形跑道
+  RING.forEach(([r,c],i)=>{
+    const owner = i % 4;
+    const isStart = START.indexOf(i) >= 0;
+    let d;
+    if(isStart){
+      d = makeCell(r,c,"start p"+owner, flagSVG());
+      d.dataset.seat = owner;
+    }else if(EVENT_CELLS.has(i)){
+      d = makeCell(r,c,"event",'<span class="q">?</span>');
+      d.style.animationDelay = (Math.random()*2).toFixed(2)+"s";
+    }else{
+      d = makeCell(r,c,"colored p"+owner);
+    }
+    d.dataset.ring = i;
+  });
+
+  // 终点跑道
+  LANES.forEach((cells,pi)=>{
+    cells.forEach(([r,c],k)=>{
+      const isGoal = k === 5;
+      const d = makeCell(r,c,"lane p"+pi+(isGoal?" goal":""),
+        isGoal ? '<span class="star">★</span>' : '<span class="chev" style="--rot:'+LANE_ROT[pi]+'deg">›</span>');
+      d.dataset.seat = pi;
+    });
+  });
+
+  // 池塘正中的小岛
+  makeCell(7,7,"center","✦");
+}
+
+function updateBases(){
+  const used = (seat)=>state.players.some(p=>p.seat===seat);
+  document.querySelectorAll(".base").forEach(b=>{
+    const seat = Number(b.dataset.p);
+    b.classList.toggle("inactive", !used(seat));
+  });
+  document.querySelectorAll("[data-seat]").forEach(el=>{
+    el.classList.toggle("seat-off", !used(Number(el.dataset.seat)));
+  });
+}
+
+/* ========================================================
+   尺寸自适应
+   ======================================================== */
+function fitBoard(){
+  const wrap = $("boardWrap");
+  const appRect = $("app").getBoundingClientRect();
+  const topbarH = document.querySelector(".topbar").getBoundingClientRect().height;
+  const portrait = appRect.width / appRect.height < 5/6;
+  let s;
+  if(portrait){
+    const availW = appRect.width - 24;
+    const availH = appRect.height - topbarH - 180;
+    s = Math.max(240, Math.floor(Math.min(availW, availH)));
+  }else{
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    if(!w || !h) return;
+    s = Math.max(240, Math.floor(Math.min(w,h)));
+  }
+  boardEl.style.width = s+"px";
+  boardEl.style.height = s+"px";
+  boardEl.style.setProperty("--cell", ((s-16)/15)+"px");
+  updateAllTokens();
+  updateDice();
+}
+
+/* ========================================================
+   骰子（每人一颗，放在机库外角）
+   ======================================================== */
+function buildDice(){
+  dieLayer.innerHTML = "";
+  state.players.forEach(pl=>{
+    const rc = baseRect(pl.seat, DIE_BOX[0], DIE_BOX[1], DIE_BOX[2], DIE_BOX[3]);
+    const d = document.createElement("button");
+    d.type = "button";
+    d.className = "pdie p"+pl.seat;
+    d.dataset.p = pl.order;
+    d.style.left = (rc.c/15*100)+"%";
+    d.style.top = (rc.r/15*100)+"%";
+    d.style.width = (rc.w/15*100)+"%";
+    d.style.height = (rc.h/15*100)+"%";
+    d.innerHTML = '<span class="die-hint">▼</span><span class="die-face empty"><span class="pips"></span></span><span class="die-name">'+pl.def.name+'</span>';
+    const pips = d.querySelector(".pips");
+    for(let i=0;i<9;i++) pips.appendChild(document.createElement("i"));
+    d.addEventListener("click", ()=>onDieTap(pl.order));
+
+    const tray = document.createElement("div");
+    tray.className = "die-tray";
+    const tr = baseRect(pl.seat, DIE_BOX[0]-0.15, DIE_BOX[1]-0.15, DIE_BOX[2]+0.3, DIE_BOX[3]+0.3);
+    tray.style.left = (tr.c/15*100)+"%";
+    tray.style.top = (tr.r/15*100)+"%";
+    tray.style.width = (tr.w/15*100)+"%";
+    tray.style.height = (tr.h/15*100)+"%";
+    dieLayer.appendChild(tray);
+    dieLayer.appendChild(d);
+    pl.dieEl = d;
+    pl.trayEl = tray;
+  });
+}
+
+function paintDie(el, v){
+  if(!el) return;
+  const face = el.querySelector(".die-face");
+  const pips = el.querySelectorAll(".pips i");
+  const on = PIPS[v] || [];
+  face.classList.toggle("empty", !v);
+  pips.forEach((p,i)=>p.classList.toggle("on", on.indexOf(i) >= 0));
+}
+
+function updateDice(){
+  state.players.forEach(pl=>{
+    if(!pl.dieEl) return;
+    const isTurn = state.players[state.turn] === pl && !state.gameOver;
+    const canRoll = isTurn && state.phase === "roll" && !pl.isAI && !!state.rollResolver;
+    pl.dieEl.classList.toggle("active", isTurn);
+    pl.dieEl.classList.toggle("ready", canRoll);
+    pl.dieEl.classList.toggle("drunk", !!pl.drunk);
+    pl.dieEl.disabled = !canRoll;
+    if(pl.trayEl) pl.trayEl.style.opacity = isTurn ? "1" : ".62";
+    paintDie(pl.dieEl, pl.lastRoll || 0);
+  });
+}
+
+function onDieTap(pi){
+  const pl = state.players[pi];
+  if(!pl || state.phase !== "roll" || state.gameOver) return;
+  if(state.waitingPlayer !== pl || !state.rollResolver) return;
+  if(pl.isAI) return;
+  sfx("click");
+  const r = state.rollResolver;
+  state.rollResolver = null;
+  pl.dieEl.classList.remove("ready");
+  updateDice();
+  r();
+}
+
+async function doRoll(pl){
+  state.phase = "rolling";
+  updateHUD();
+  updateDice();
+  const el = pl.dieEl;
+  if(el){
+    el.classList.add("rolling");
+    for(let i=0;i<8;i++){
+      paintDie(el, 1 + rand(6));
+      sfx("tick");
+      await sleep(55);
+    }
+  }
+  const v = state.forcedRoll != null ? state.forcedRoll : (1 + rand(6));
+  state.forcedRoll = null;
+  pl.lastRoll = v;
+  if(el){
+    el.classList.remove("rolling");
+    paintDie(el, v);
+  }
+  sfx("settle");
+  await sleep(200);
+  return v;
+}
+
+function waitForRoll(pl){
+  state.phase = "roll";
+  state.waitingPlayer = pl;
+  return new Promise(resolve=>{
+    state.rollResolver = resolve;
+    updateDice();
+    updateHUD();
+    if(pl.isAI){
+      (async()=>{
+        await sleep(430);
+        if(state.rollResolver === resolve){
+          state.rollResolver = null;
+          resolve();
+        }
+      })();
+    }
+  });
+}
+
+function waitChoice(){
+  return new Promise(resolve=>{
+    state.choiceResolver = resolve;
+    updateHUD();
+  });
+}
+
+/* ========================================================
+   棋子
+   ======================================================== */
+function buildTokens(){
+  tokensEl.innerHTML = "";
+  state.players.forEach(pl=>{
+    pl.planes.forEach((plane,k)=>{
+      plane.pi = pl.order;
+      plane.done = false;
+      const el = document.createElement("div");
+      el.className = "token p"+pl.seat;
+      el.dataset.p = pl.order;
+      el.dataset.k = k;
+      el.innerHTML = '<div class="body"><span class="spinner">'+tokenPlaneSVG(pl)+'</span></div>';
+      el.addEventListener("click", ()=>onPlaneTap(pl.order, k));
+      tokensEl.appendChild(el);
+      plane.el = el;
+    });
+  });
+  updateAllTokens();
+}
+
+function hangarAnchor(pi, slot){
+  const [u,v] = BERTHS[slot % 4];
+  return basePoint(pi, u, v);
+}
+
+function anchorOf(pl, plane){
+  if(plane.pos === -1) return hangarAnchor(pl.seat, plane.slot);
+  if(plane.pos <= LAST_RING){
+    const [r,c] = RING[(START[pl.seat] + plane.pos) % 52];
+    return {r:r+.5, c:c+.5};
+  }
+  const [r,c] = LANES[pl.seat][plane.pos - 51];
+  return {r:r+.5, c:c+.5};
+}
+
+const STACKS = {
+  1:[[0,0]],
+  2:[[-.15,-.15],[.15,.15]],
+  3:[[-.17,-.14],[.17,-.14],[0,.18]],
+  4:[[-.17,-.17],[.17,-.17],[-.17,.17],[.17,.17]]
+};
+
+function updateAllTokens(){
+  if(!state.players.length) return;
+  const groups = new Map();
+  state.players.forEach(pl=>{
+    pl.planes.forEach(plane=>{
+      if(!plane.el || plane.done) return;
+      const a = anchorOf(pl, plane);
+      const key = a.r.toFixed(2)+"_"+a.c.toFixed(2);
+      if(!groups.has(key)) groups.set(key,{r:a.r,c:a.c,list:[]});
+      groups.get(key).list.push(plane);
+    });
+  });
+  groups.forEach(g=>{
+    const n = Math.min(g.list.length,4);
+    const offs = STACKS[n] || STACKS[4];
+    const scale = n>1 ? .78 : 1;
+    g.list.forEach((plane,i)=>{
+      const [dr,dc] = offs[Math.min(i,offs.length-1)];
+      const el = plane.el;
+      el.style.left = ((g.c-.5)/15*100)+"%";
+      el.style.top = ((g.r-.5)/15*100)+"%";
+      const hangarScale = plane.pos === -1 ? .9 : 1;
+      el.style.transform = "translate("+(dc*100)+"%, "+(dr*100)+"%) scale("+(scale*hangarScale)+")";
+      el.classList.toggle("has-super", !!plane.super);
+    });
+  });
+}
+
+function hop(plane){
+  if(!plane.el) return;
+  const b = plane.el.querySelector(".body");
+  if(!b) return;
+  b.classList.remove("hop");
+  void b.offsetWidth;
+  b.classList.add("hop");
+}
+
+/* ========================================================
+   UI
+   ======================================================== */
+function renderPlayers(){
+  playersEl.innerHTML = "";
+  state.players.forEach(pl=>{
+    const card = document.createElement("div");
+    card.className = "pcard p"+pl.seat + (state.players[state.turn] === pl && !state.gameOver ? " active" : "");
+    const done = pl.planes.filter(p=>p.done).length;
+    let planes = "";
+    for(let i=0;i<4;i++) planes += '<i class="'+(i<done?"on":"")+'"></i>';
+    const drunkBadge = pl.drunk ? '<span class="pdrunk">🍺 后退</span>' : '';
+    const superCount = pl.planes.filter(p=>p.super).length;
+    const superBadge = superCount ? '<span class="psuper">⚡ 超级</span>' : '';
+    card.innerHTML =
+      '<span class="chip"></span><span class="pname">'+pl.def.name+'</span>'+
+      '<span class="planes">'+planes+'</span>'+
+      drunkBadge+superBadge+
+      '<span class="ptag">'+(pl.isAI ? "电脑" : "玩家")+'</span>';
+    playersEl.appendChild(card);
+  });
+}
+
+function updateHUD(){
+  const pl = state.players[state.turn];
+  const active = !!pl;
+  if(!active){
+    turnNameEl.textContent = "准备开始";
+    turnTagEl.textContent = "";
+    turnHintEl.textContent = "点你自己的骰子开始";
+    updateDice();
+    return;
+  }
+  turnPanel.className = "panel turn-panel p"+pl.seat;
+  turnNameEl.textContent = state.gameOver ? "游戏结束" : (pl.def.name + "的回合");
+  turnTagEl.textContent = state.gameOver ? "" : (pl.isAI ? "电脑" : "玩家");
+  let hint = "";
+  switch(state.phase){
+    case "roll": hint = pl.drunk ? "醉了：摇到几点就退几格" : (pl.isAI ? "电脑正在掷骰子…" : "点你自己的骰子"); break;
+    case "rolling": hint = "骰子转动中…"; break;
+    case "choose":
+      if(state.superOption) hint = pl.isAI ? "电脑正在决定是否超级飞行…" : "⚡ 点闪电飞机双倍前进，或点其他飞机普通走";
+      else if(pl.drunk) hint = pl.isAI ? "电脑正在选后退的飞机…" : "点一架飞机，让它后退";
+      else hint = pl.isAI ? "电脑正在思考…" : "点选一架发光的飞机";
+      break;
+    case "moving": hint = pl.drunk ? "醉醺醺地后退…" : "飞行中…"; break;
+    case "event": hint = "命运正在生效…"; break;
+    case "select-swap": hint = "点一位对手，交换位置"; break;
+    case "over": hint = "本局结束"; break;
+    default: hint = "准备中…";
+  }
+  turnHintEl.textContent = hint;
+  updateDice();
+}
+
+function updateAll(){
+  renderPlayers();
+  updateAllTokens();
+  updateDice();
+  updateHUD();
+}
+
+function addLog(pl, text){
+  const d = document.createElement("div");
+  d.className = "lentry";
+  const dot = document.createElement("i");
+  dot.style.background = pl ? pl.def.main : "#b99a6e";
+  const span = document.createElement("span");
+  span.textContent = text;
+  d.appendChild(dot); d.appendChild(span);
+  logEl.appendChild(d);
+  while(logEl.children.length > 70) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function toast(text, ms){
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.textContent = text;
+  toastsEl.appendChild(t);
+  while(toastsEl.children.length > 3) toastsEl.removeChild(toastsEl.firstChild);
+  requestAnimationFrame(()=>t.classList.add("in"));
+  setTimeout(()=>{
+    t.classList.remove("in");
+    setTimeout(()=>{ if(t.parentNode) t.remove(); }, 300);
+  }, (ms||1500)*Math.max(SPEED,.25));
+}
+
+/* ========================================================
+   特效
+   ======================================================== */
+function cellPct(pl, plane){
+  const a = anchorOf(pl, plane);
+  return {x: a.c/15*100, y: a.r/15*100};
+}
+
+function fxSign(text, x, y){
+  const el = document.createElement("div");
+  el.className = "fx-sign";
+  el.textContent = text;
+  el.style.left = x+"%";
+  el.style.top = y+"%";
+  fxLayer.appendChild(el);
+  setTimeout(()=>el.remove(), 1400*Math.max(SPEED,.3));
+}
+
+const PARTY_COLORS = ["#e07a6f","#e8b64c","#74a9d8","#7fc07f","#fff8e8","#c98bd4"];
+function burst(x,y,colors,n){
+  for(let i=0;i<n;i++){
+    const p = document.createElement("i");
+    p.className = "particle";
+    p.style.left = x+"%";
+    p.style.top = y+"%";
+    p.style.background = pick(colors||PARTY_COLORS);
+    p.style.setProperty("--dx", (rand(90)-45)+"px");
+    p.style.setProperty("--dy", (rand(90)-45)+"px");
+    fxLayer.appendChild(p);
+    setTimeout(()=>p.remove(), 900);
+  }
+}
+
+function boardShake(){
+  boardEl.classList.remove("shake");
+  void boardEl.offsetWidth;
+  boardEl.classList.add("shake");
+  setTimeout(()=>boardEl.classList.remove("shake"), 420);
+}
+
+function setPipsIn(container, v){
+  const on = PIPS[v] || [];
+  Array.from(container.children).forEach((el,i)=>el.classList.toggle("on", on.indexOf(i) >= 0));
+}
+
+async function miniRoll(pl, plane){
+  const p = cellPct(pl, plane);
+  const d = document.createElement("div");
+  d.className = "mini-die";
+  d.style.left = p.x+"%";
+  d.style.top = p.y+"%";
+  const pips = document.createElement("span");
+  pips.className = "pips";
+  for(let i=0;i<9;i++) pips.appendChild(document.createElement("i"));
+  d.appendChild(pips);
+  fxLayer.appendChild(d);
+  let v = 1;
+  for(let i=0;i<7;i++){
+    v = 1 + rand(6);
+    setPipsIn(pips, v);
+    sfx("tick");
+    await sleep(65);
+  }
+  v = 1 + rand(6);
+  setPipsIn(pips, v);
+  d.classList.add("settle");
+  sfx("settle");
+  await sleep(520);
+  d.remove();
+  return v;
+}
+
+/* ========================================================
+   规则辅助
+   ======================================================== */
+function absCell(plIdx, pos){ return (START[plIdx] + pos) % 52; }
+function isJumpCell(plIdx, pos){
+  if(pos < 0 || pos > LAST_RING) return false;
+  const cell = absCell(plIdx,pos);
+  return cell % 4 === plIdx && !EVENT_CELLS.has(cell) && START.indexOf(cell) < 0;
+}
+function moveOptions(pl, roll){
+  const out = [];
+  pl.planes.forEach((p,k)=>{
+    if(p.done) return;
+    if(p.pos === -1){
+      if(roll === 6) out.push({k:k, steps:roll, super:false});
+      return;
+    }
+    if(p.super){
+      if(p.pos + roll*2 <= GOAL) out.push({k:k, steps:roll*2, super:true});
+    }else if(p.pos + roll <= GOAL){
+      out.push({k:k, steps:roll, super:false});
+    }
+  });
+  return out;
+}
+
+// 醉骰子：下一回合只能往后退
+function drunkMoves(pl){
+  const out = [];
+  pl.planes.forEach((p,k)=>{
+    if(!p.done && p.pos > 0 && p.pos <= GOAL) out.push(k);
+  });
+  return out;
+}
+
+/* ========================================================
+   移动
+   ======================================================== */
+async function moveSteps(pl, plane, n){
+  const dir = n > 0 ? 1 : -1;
+  for(let i=0;i<Math.abs(n);i++){
+    if(state.gameOver) return;
+    const next = clamp(plane.pos + dir, 0, GOAL);
+    if(next === plane.pos) break;
+    plane.pos = next;
+    updateAllTokens();
+    hop(plane);
+    sfx("step");
+    await sleep(STEP_MS);
+    if(plane.pos === GOAL && dir > 0) break;
+  }
+  if(plane.pos === GOAL && !plane.done) planeArrived(pl, plane);
+}
+
+async function captureAt(pl, plane){
+  if(plane.pos < 0 || plane.pos > LAST_RING) return;
+  const cell = absCell(pl.seat, plane.pos);
+  const hits = [];
+  state.players.forEach(op=>{
+    if(op === pl) return;
+    op.planes.forEach(q=>{
+      if(q.pos >= 0 && q.pos <= LAST_RING && absCell(op.seat, q.pos) === cell) hits.push({op,q});
+    });
+  });
+  if(!hits.length) return;
+  for(const h of hits){
+    const p = cellPct(h.op, h.q);
+    burst(p.x,p.y,["#fff8e8","#e07a6f"],8);
+    sfx("hit");
+    await sleep(180);
+    h.q.pos = -1;
+    h.q.super = false;
+    updateAllTokens();
+    toast(h.op.def.name + " 被送回机库");
+    addLog(h.op, "一架飞机被撞回机库");
+    await sleep(120);
+  }
+}
+
+function planeArrived(pl, plane){
+  plane.done = true;
+  const el = plane.el;
+  el.classList.add("gone");
+  sfx("arrive");
+  const p = cellPct(pl, plane);
+  burst(p.x,p.y,["#e8b64c","#fff8e8","#ffe9a8"],12);
+  toast(pl.def.name + " 到达一架！", 1600);
+  addLog(pl, "一架飞机到达终点");
+  renderPlayers();
+  if(pl.planes.filter(x=>x.done).length >= state.goalPlanes) endGame(pl);
+}
+
+async function resolveArrival(pl, plane, opts){
+  opts = opts || {};
+  await captureAt(pl, plane);
+
+  if(opts.jump !== false && plane.pos <= LAST_RING && isJumpCell(pl.seat, plane.pos)){
+    if(plane.pos + 4 <= GOAL){
+      const p = cellPct(pl, plane);
+      fxSign("同色格 +4", p.x, p.y);
+      sfx("jump");
+      await sleep(220);
+      await moveSteps(pl, plane, 4);
+      if(state.gameOver) return;
+      await captureAt(pl, plane);
+    }
+  }
+
+  if(opts.event !== false && plane.pos <= LAST_RING && !plane.done && EVENT_CELLS.has(absCell(pl.seat, plane.pos))){
+    await triggerEvent(pl, plane);
+  }
+}
+
+/* ========================================================
+   命运（四种，直接生效）
+   ======================================================== */
+function pickEventType(){
+  let t = pick(["drunk","bomb","super","swap"]);
+  if(t === state.lastEvent){
+    t = pick(["drunk","bomb","super","swap"]);
+  }
+  state.lastEvent = t;
+  return t;
+}
+
+const EVENT_META = {
+  drunk:{name:"醉骰子", color:"#e8b64c"},
+  bomb:{name:"爆炸点", color:"#e07a6f"},
+  super:{name:"超级飞行", color:"#74a9d8"},
+  swap:{name:"乾坤大挪移", color:"#7fc07f"}
+};
+
+async function triggerEvent(pl, plane){
+  const type = state.forcedEvent || pickEventType();
+  state.forcedEvent = null;
+  state.phase = "event";
+  updateHUD();
+  const p = cellPct(pl, plane);
+  fxSign("命运！", p.x, p.y);
+  sfx("event");
+  burst(p.x,p.y,["#c98bd4","#fff8e8","#e8b64c"],10);
+  addLog(pl, "踩到命运格");
+  await sleep(420);
+  if(state.gameOver) return;
+
+  if(type === "drunk") await evDrunk(pl, plane);
+  else if(type === "bomb") await evBomb(pl, plane);
+  else if(type === "super") await evSuper(pl, plane);
+  else await evSwap(pl, plane);
+
+  if(state.gameOver) return;
+  if(type !== "swap" && plane.pos <= LAST_RING) await captureAt(pl, plane);
+  updateAll();
+}
+
+async function evDrunk(pl, plane){
+  const p = cellPct(pl, plane);
+  fxSign("🍺 醉骰子", p.x, p.y);
+  sfx("drunk");
+  burst(p.x,p.y,["#e8b64c","#fff8e8","#d9a46b"],10);
+  pl.drunk = true;
+  pl.planes.forEach(q=>{
+    if(!q.el) return;
+    const sp = q.el.querySelector(".spinner");
+    if(sp){
+      sp.classList.add("drunk-wobble");
+      setTimeout(()=>sp.classList.remove("drunk-wobble"), 1700);
+    }
+  });
+  updateAll();
+  toast("🍺 下回合你摇到几，就往后退几格");
+  addLog(pl, "中了醉骰子：下回合后退");
+  await sleep(900);
+}
+
+async function evSuper(pl, plane){
+  const p = cellPct(pl, plane);
+  fxSign("⚡ 超级飞行", p.x, p.y);
+  sfx("super");
+  burst(p.x,p.y,["#fff8e8","#ffd86b","#74a9d8"],14);
+  plane.super = true;
+  updateAll();
+  toast("⚡ 下次移动这架飞机时，前进双倍");
+  addLog(pl, "获得超级飞行：这架飞机下次移动双倍");
+  await sleep(900);
+}
+
+async function evBomb(pl, plane){
+  const p = cellPct(pl, plane);
+  fxSign("爆炸！", p.x, p.y);
+  sfx("bomb");
+  burst(p.x,p.y,["#e07a6f","#e8b64c","#4a3427","#fff8e8"],26);
+  boardShake();
+  await sleep(560);
+  if(state.gameOver) return;
+
+  let target = plane.pos;
+  let guard = 0;
+  while(target === plane.pos && guard++ < 30) target = rand(LAST_RING+1);
+  plane.pos = target;
+  updateAllTokens();
+  const p2 = cellPct(pl, plane);
+  burst(p2.x,p2.y,["#fff8e8","#e8b64c"],10);
+  sfx("jump");
+  toast(EVENT_META.bomb.name + "：被炸到了新位置");
+  addLog(pl, "被炸到第 " + (target+1) + " 格");
+  await sleep(450);
+}
+
+async function evSwap(pl, plane){
+  const absA = absCell(pl.seat, plane.pos);
+  const targets = [];
+  state.players.forEach(op=>{
+    if(op === pl) return;
+    op.planes.forEach(q=>{
+      if(q.done || q.pos < 0 || q.pos > LAST_RING) return;
+      const absB = absCell(op.seat, q.pos);
+      const newA = (absB - START[pl.seat] + 52) % 52;
+      const newB = (absA - START[op.seat] + 52) % 52;
+      if(newA > LAST_RING || newB > LAST_RING) return;
+      targets.push({pl:op, plane:q});
+    });
+  });
+  if(!targets.length){
+    toast("附近没有可以交换的对手");
+    fxSign("没有对手", cellPct(pl,plane).x, cellPct(pl,plane).y);
+    await sleep(500);
+    return;
+  }
+
+  let chosen = null;
+  if(pl.isAI){
+    targets.sort((a,b)=>b.plane.pos - a.plane.pos);
+    chosen = targets[0];
+    await sleep(380);
+  }else{
+    state.phase = "select-swap";
+    state.swapTargets = targets;
+    targets.forEach(t=>t.plane.el.classList.add("swap-pick"));
+    updateHUD();
+    chosen = await new Promise(resolve=>{ state.swapResolver = resolve; });
+    targets.forEach(t=>t.plane.el.classList.remove("swap-pick"));
+    state.swapTargets = null;
+    state.phase = "event";
+    updateHUD();
+  }
+  if(!chosen || state.gameOver) return;
+
+  const absB = absCell(chosen.pl.seat, chosen.plane.pos);
+  const newA = (absB - START[pl.seat] + 52) % 52;
+  const newB = (absA - START[chosen.pl.seat] + 52) % 52;
+  const pa = cellPct(pl, plane), pb = cellPct(chosen.pl, chosen.plane);
+  fxSign("挪移！", pa.x, pa.y);
+  fxSign("挪移！", pb.x, pb.y);
+  sfx("swap");
+  plane.el.querySelector(".body").classList.add("swapping");
+  chosen.plane.el.querySelector(".body").classList.add("swapping");
+  await sleep(300);
+  plane.pos = newA;
+  chosen.plane.pos = newB;
+  updateAllTokens();
+  await sleep(360);
+  plane.el.querySelector(".body").classList.remove("swapping");
+  chosen.plane.el.querySelector(".body").classList.remove("swapping");
+  toast("和 " + chosen.pl.def.name + " 交换了位置");
+  addLog(pl, "和 " + chosen.pl.def.name + " 交换位置");
+  await sleep(300);
+}
+
+/* ========================================================
+   点选飞机
+   ======================================================== */
+function onPlaneTap(pi, k){
+  if(state.gameOver) return;
+  const pl = state.players[pi];
+  const plane = pl.planes[k];
+
+  // 乾坤大挪移：选对手
+  if(state.phase === "select-swap"){
+    if(!state.swapTargets || !state.swapResolver) return;
+    const hit = state.swapTargets.find(t=>t.plane === plane);
+    if(!hit) return;
+    const r = state.swapResolver;
+    state.swapResolver = null;
+    state.phase = "event";
+    updateHUD();
+    r(hit);
+    return;
+  }
+
+  // 正常选棋
+  if(state.phase !== "choose" || !state.choiceResolver) return;
+  if(pi !== state.turn) return;
+  if(!state.candidates || state.candidates.indexOf(k) < 0) return;
+  const r = state.choiceResolver;
+  state.choiceResolver = null;
+  state.phase = "moving";
+  clearHighlight();
+  updateHUD();
+  r(k);
+}
+
+function highlight(opts){
+  const pl = state.players[state.turn];
+  opts.forEach(o=>{
+    const p = pl.planes[o.k];
+    if(!p.el) return;
+    p.el.classList.add("target");
+    if(o.super) p.el.classList.add("super-pick");
+  });
+}
+function clearHighlight(){
+  tokensEl.querySelectorAll(".token.target,.token.super-pick").forEach(el=>{
+    el.classList.remove("target");
+    el.classList.remove("super-pick");
+  });
+}
+
+/* ========================================================
+   一个回合
+   ======================================================== */
+async function performMove(pl, k, steps, isSuper){
+  const plane = pl.planes[k];
+  const launched = plane.pos === -1;
+
+  if(launched){
+    plane.pos = 0;
+    updateAllTokens();
+    const b = plane.el.querySelector(".body");
+    b.classList.add("launch");
+    setTimeout(()=>b.classList.remove("launch"), 600);
+    const p = cellPct(pl, plane);
+    burst(p.x,p.y,["#fff8e8","#e8b64c"],10);
+    sfx("launch");
+    toast(pl.def.name + " 起飞！");
+    addLog(pl, "一架飞机起飞");
+    await sleep(440);
+  }else{
+    if(isSuper){
+      plane.super = false;
+      updateAll();
+      const p = cellPct(pl, plane);
+      fxSign("⚡ ×2", p.x, p.y);
+      sfx("super");
+      toast("超级飞行：前进 " + steps + " 格");
+      addLog(pl, "超级飞行：前进 " + steps + " 格");
+      await sleep(200);
+    }
+    await moveSteps(pl, plane, steps);
+    if(state.gameOver) return;
+  }
+
+  if(plane.pos === GOAL) return;
+  await resolveArrival(pl, plane, {jump:true, event:true});
+  updateAll();
+}
+
+async function performDrunkMove(pl, k, roll){
+  const plane = pl.planes[k];
+  pl.drunk = false;
+  const p = cellPct(pl, plane);
+  fxSign("🍺 -" + roll, p.x, p.y);
+  toast("醉醺醺地后退 " + roll + " 格");
+  addLog(pl, "醉骰子：后退 " + roll + " 格");
+  sfx("drunk");
+  updateAll();
+  await moveSteps(pl, plane, -roll);
+  updateAll();
+  if(state.gameOver) return;
+  if(plane.pos <= LAST_RING) await captureAt(pl, plane);
+  if(plane.pos <= LAST_RING && !plane.done && EVENT_CELLS.has(absCell(pl.seat, plane.pos))){
+    await triggerEvent(pl, plane);
+  }
+}
+
+function aiPickOpts(pl, roll, opts){
+  let best = opts[0], bestScore = -1e9;
+  opts.forEach(o=>{
+    const p = pl.planes[o.k];
+    const to = p.pos === -1 ? 0 : Math.min(GOAL, p.pos + o.steps);
+    let s = Math.random()*35;
+    if(to === GOAL) s += 900;
+    if(p.pos === -1) s += 150 + pl.planes.filter(q=>q.pos === -1).length*8;
+    else s += to*.55;
+    if(o.super) s += 60;
+    if(to <= LAST_RING && to > 0){
+      const cell = absCell(pl.seat,to);
+      if(isJumpCell(pl.seat,to) && to + 4 <= GOAL) s += 60;
+      if(EVENT_CELLS.has(cell)) s += 45;
+      state.players.forEach(op=>{
+        if(op === pl) return;
+        op.planes.forEach(q=>{
+          if(q.pos >= 0 && q.pos <= LAST_RING && absCell(op.seat,q.pos) === cell){
+            s += 420 + q.pos*2;
+          }
+        });
+      });
+    }
+    if(s > bestScore){ bestScore = s; best = o; }
+  });
+  return best;
+}
+
+function aiPickDrunk(pl, roll){
+  let best = -1, bestScore = -1e9;
+  pl.planes.forEach((p,k)=>{
+    if(p.done || p.pos <= 0 || p.pos > GOAL) return;
+    const to = Math.max(0, p.pos - roll);
+    let s = -to * 0.35;
+    if(to <= LAST_RING){
+      const cell = absCell(pl.seat, to);
+      if(EVENT_CELLS.has(cell)) s += 30;
+      state.players.forEach(op=>{
+        if(op === pl) return;
+        op.planes.forEach(q=>{
+          if(q.pos >= 0 && q.pos <= LAST_RING && absCell(op.seat,q.pos) === cell) s += 320;
+        });
+      });
+    }
+    if(p.pos >= 51) s -= 80;
+    if(s > bestScore){ bestScore = s; best = k; }
+  });
+  return best >= 0 ? best : 0;
+}
+
+async function startTurn(){
+  if(state.gameOver || !state.started) return;
+  const pl = state.players[state.turn];
+  if(!pl) return;
+  updateAll();
+
+  let again = true, guard = 0;
+  while(again && !state.gameOver && state.started && guard++ < 12){
+    again = false;
+    await waitForRoll(pl);
+    if(state.gameOver || !state.started) return;
+
+    const drunkTurn = !!pl.drunk;
+    const roll = await doRoll(pl);
+    if(state.gameOver || !state.started) return;
+    state.roll = roll;
+    state.rollCount++;
+    addLog(pl, "掷出 " + roll + " 点");
+
+    const opts = drunkTurn
+      ? drunkMoves(pl).map(kk=>({k:kk, steps:-roll, super:false}))
+      : moveOptions(pl, roll);
+    const moves = opts.map(o=>o.k);
+    if(!moves.length){
+      if(drunkTurn){
+        pl.drunk = false;
+        state.phase = "idle";
+        updateAll();
+        toast("🍺 醉倒了，这回合动不了");
+        addLog(pl, "醉得太厉害，走不动");
+        await sleep(700);
+        break;
+      }
+      state.phase = "idle";
+      updateHUD();
+      toast(pl.planes.some(p=>p.super) ? "⚡ 双倍会超过终点，先等下一次" : "没有可以移动的飞机");
+      addLog(pl, "无棋可走");
+      await sleep(620);
+      break;
+    }
+
+    state.phase = "choose";
+    state.candidates = moves;
+    state.superOption = opts.some(o=>o.super);
+    highlight(opts);
+    updateHUD();
+
+    let k;
+    const allHangar = opts.every(o=>pl.planes[o.k].pos === -1);
+    if(opts.length === 1 || allHangar){
+      await sleep(330);
+      k = opts[0].k;
+    }else if(pl.isAI){
+      await sleep(420);
+      k = drunkTurn ? aiPickDrunk(pl, roll) : aiPickOpts(pl, roll, opts).k;
+    }else{
+      k = await waitChoice();
+    }
+    if(state.gameOver || !state.started) return;
+
+    state.candidates = null;
+    state.choiceResolver = null;
+    state.superOption = false;
+    clearHighlight();
+    state.phase = "moving";
+    updateHUD();
+
+    if(drunkTurn){
+      await performDrunkMove(pl, k, roll);
+      if(state.gameOver || !state.started) return;
+      if(roll === 6){
+        toast("摇到 6，酒醒了，再摇一次");
+        addLog(pl, "摇到 6，再摇一次");
+        again = true;
+        await sleep(380);
+      }
+      continue;
+    }
+
+    const opt = opts.find(o=>o.k === k) || opts[0];
+    await performMove(pl, k, opt.steps, opt.super);
+    if(state.gameOver || !state.started) return;
+
+    if(roll === 6){
+      toast("掷出 6，再来一次！");
+      addLog(pl, "掷出 6，奖励再掷一次");
+      again = true;
+      await sleep(380);
+    }
+  }
+  if(!state.gameOver && state.started) endTurn();
+}
+
+function endTurn(){
+  if(state.gameOver || !state.started) return;
+  state.phase = "idle";
+  state.candidates = null;
+  state.choiceResolver = null;
+  clearHighlight();
+  state.turn = (state.turn + 1) % state.players.length;
+  updateAll();
+  const myId = gameId;
+  setTimeout(()=>{ if(myId===gameId && !state.gameOver && state.started) startTurn(); }, 300);
+}
+
+function endGame(pl){
+  if(state.gameOver) return;
+  state.gameOver = true;
+  state.phase = "over";
+  state.winner = pl;
+  state.started = false;
+  clearHighlight();
+  updateAll();
+  sfx("win");
+  confetti();
+  const myId = gameId;
+  setTimeout(()=>{
+    if(myId !== gameId) return;
+    winTitle.textContent = pl.def.name + " 获胜！";
+    winSub.textContent = "共投掷 " + state.rollCount + " 次骰子 · " +
+      (state.goalPlanes === 4 ? "四架飞机全部抵达终点" : "率先抵达 2 架飞机");
+    winModal.classList.add("show");
+  }, 800);
+}
+
+function confetti(){
+  const colors = ["#e07a6f","#e8b64c","#74a9d8","#7fc07f","#c98bd4","#fff8e8"];
+  for(let i=0;i<70;i++){
+    const s = document.createElement("i");
+    s.style.left = (Math.random()*100)+"%";
+    s.style.background = pick(colors);
+    s.style.animationDuration = (2.2 + Math.random()*2.2)+"s";
+    s.style.animationDelay = (Math.random()*.8)+"s";
+    s.style.opacity = .6 + Math.random()*.4;
+    s.style.width = (5+Math.random()*6)+"px";
+    s.style.height = (8+Math.random()*10)+"px";
+    confettiEl.appendChild(s);
+  }
+  setTimeout(()=>{ confettiEl.innerHTML = ""; }, 6000);
+}
+
+/* ========================================================
+   回到选择页面
+   ======================================================== */
+function resetToSetup(){
+  gameId++;
+  state.started = false;
+  state.gameOver = true;
+  state.phase = "ready";
+  state.players = [];
+  state.turn = 0;
+  state.roll = 0;
+  state.rollCount = 0;
+  state.candidates = null;
+  state.choiceResolver = null;
+  state.rollResolver = null;
+  state.swapResolver = null;
+  state.swapTargets = null;
+  state.waitingPlayer = null;
+  state.winner = null;
+
+  tokensEl.innerHTML = "";
+  dieLayer.innerHTML = "";
+  fxLayer.innerHTML = "";
+  toastsEl.innerHTML = "";
+  playersEl.innerHTML = "";
+  logEl.innerHTML = "";
+  confettiEl.innerHTML = "";
+  updateBases();
+  turnPanel.className = "panel turn-panel";
+  winModal.classList.remove("show");
+  startScreen.classList.add("show");
+  startScreen.removeAttribute("aria-hidden");
+  renderSetup();
+  updateHUD();
+  updateAllTokens();
+  updateDice();
+  fitBoard();
+}
+
+/* ========================================================
+   开局
+   ======================================================== */
+function renderSetup(){
+  countSeg.querySelectorAll("button").forEach(b=>{
+    b.classList.toggle("on", Number(b.dataset.count) === setup.count);
+  });
+  plistEl.innerHTML = "";
+  for(let i=0;i<setup.count;i++){
+    const p = setup.players[i];
+    const col = COLORS[p.color];
+    const row = document.createElement("div");
+    row.className = "prow";
+
+    const name = document.createElement("span");
+    name.className = "pname";
+    name.textContent = col.name;
+    name.style.color = col.dark;
+
+    const sw = document.createElement("div");
+    sw.className = "swatches";
+    COLORS.forEach((c,ci)=>{
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sw p"+ci + (ci === p.color ? " on" : "");
+      b.setAttribute("aria-label", c.name);
+      b.addEventListener("click", ()=>{
+        if(setup.players[i].color === ci) return;
+        const old = setup.players[i].color;
+        const holder = setup.players.findIndex(x=>x.color === ci);
+        if(holder >= 0) setup.players[holder].color = old;
+        setup.players[i].color = ci;
+        sfx("click");
+        renderSetup();
+      });
+      sw.appendChild(b);
+    });
+
+    const seg = document.createElement("div");
+    seg.className = "seg";
+    const human = document.createElement("button");
+    human.textContent = "玩家";
+    const ai = document.createElement("button");
+    ai.textContent = "电脑";
+    const sync = ()=>{
+      human.classList.toggle("on", !p.ai);
+      ai.classList.toggle("on", p.ai);
+    };
+    human.onclick = ()=>{ p.ai = false; sfx("click"); sync(); };
+    ai.onclick = ()=>{ p.ai = true; sfx("click"); sync(); };
+    sync();
+    seg.appendChild(human); seg.appendChild(ai);
+
+    row.appendChild(name); row.appendChild(sw); row.appendChild(seg);
+    plistEl.appendChild(row);
+  }
+}
+
+function startGame(){
+  if(state.started) return;
+  audioCtx();
+  gameId++;
+  const myId = gameId;
+  state.players = [];
+  for(let i=0;i<setup.count;i++){
+    const seat = setup.players[i].color;
+    state.players.push({
+      order:i,
+      seat:seat,
+      def:COLORS[seat],
+      isAI:setup.players[i].ai,
+      drunk:false,
+      planes: [0,1,2,3].map(k=>({pos:-1, slot:k, done:false, super:false, el:null, pi:i})),
+      lastRoll:1 + ((i*2+1) % 6),
+      dieEl:null,
+      trayEl:null
+    });
+  }
+  state.turn = 0;
+  state.phase = "ready";
+  state.roll = 0;
+  state.rollCount = 0;
+  state.goalPlanes = setup.quick ? 2 : 4;
+  state.gameOver = false;
+  state.candidates = null;
+  state.choiceResolver = null;
+  state.rollResolver = null;
+  state.swapResolver = null;
+  state.swapTargets = null;
+  state.waitingPlayer = null;
+  state.forcedRoll = null;
+  state.forcedEvent = null;
+  state.lastEvent = null;
+  state.winner = null;
+  state.started = true;
+
+  updateBases();
+  buildDice();
+  buildTokens();
+  renderPlayers();
+  updateAll();
+  logEl.innerHTML = "";
+  addLog(null, "游戏开始：" + setup.count + " 位玩家 · " + (setup.quick ? "快速模式" : "标准模式"));
+  addLog(null, "轮到你时，点自己机库旁的骰子");
+  startScreen.classList.remove("show");
+  startScreen.setAttribute("aria-hidden","true");
+  setTimeout(()=>toast("掷到 6 才能起飞 · 紫色 ? 是命运格", 2600), 450);
+  setTimeout(()=>{ if(myId===gameId) startTurn(); }, 620);
+}
+
+/* ========================================================
+   事件绑定
+   ======================================================== */
+$("btnRules").addEventListener("click", ()=>{ sfx("click"); rulesModal.classList.add("show"); });
+rulesModal.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click", ()=>{
+  sfx("click"); rulesModal.classList.remove("show");
+}));
+rulesModal.addEventListener("click", (e)=>{ if(e.target === rulesModal) rulesModal.classList.remove("show"); });
+
+$("btnRestart").addEventListener("click", ()=>{
+  if(state.started && !state.gameOver){
+    if(!confirm("重新开始一局？回到选择页面。")) return;
+  }
+  sfx("click");
+  resetToSetup();
+});
+
+const soundBtn = $("btnSound");
+function syncSound(){
+  soundBtn.textContent = muted ? "音效关" : "音效";
+  soundBtn.classList.toggle("off", muted);
+  soundBtn.setAttribute("aria-pressed", String(!muted));
+}
+soundBtn.addEventListener("click", ()=>{
+  muted = !muted;
+  store.set("fc_muted", muted ? "1" : "0");
+  syncSound();
+  if(!muted) sfx("click");
+});
+
+$("btnStart").addEventListener("click", ()=>{ sfx("click"); startGame(); });
+$("btnAgain").addEventListener("click", ()=>{ sfx("click"); resetToSetup(); });
+
+countSeg.querySelectorAll("button").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    setup.count = Number(b.dataset.count);
+    sfx("click");
+    renderSetup();
+  });
+});
+quickModeEl.addEventListener("change", ()=>{ setup.quick = quickModeEl.checked; });
+
+window.addEventListener("keydown", (e)=>{
+  if(e.code === "Space" || e.code === "Enter"){
+    if(!state.rollResolver || state.gameOver) return;
+    e.preventDefault();
+    const pl = state.waitingPlayer;
+    if(pl && !pl.isAI) onDieTap(pl.order);
+  }
+});
+
+if(window.ResizeObserver) new ResizeObserver(fitBoard).observe($("boardWrap"));
+window.addEventListener("resize", fitBoard);
+window.addEventListener("orientationchange", ()=>setTimeout(fitBoard,260));
+window.addEventListener("load", fitBoard);
+
+/* ========================================================
+   启动
+   ======================================================== */
+buildBoard();
+$("brandPlane").innerHTML = planeSVG("#fff8e8");
+$("startPlane").innerHTML = planeSVG("#fff8e8");
+fitBoard();
+syncSound();
+renderSetup();
+updateHUD();
+
+// 调试 / 自动化测试接口
+window.__fc = {
+  state: state,
+  setup: setup,
+  setSpeed(v){ SPEED = v; },
+  forceRoll(v){ state.forcedRoll = v; },
+  forceEvent(v){ state.forcedEvent = v; },
+  start: startGame,
+  setPlane(p,k,pos){ state.players[p].planes[k].pos = pos; updateAllTokens(); },
+  setPlaneDone(p,k){ state.players[p].planes[k].done = true; state.players[p].planes[k].pos = GOAL; updateAllTokens(); }
+};
+
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "127.0.0.1" || location.hostname === "localhost")) {
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("./sw.js").catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
