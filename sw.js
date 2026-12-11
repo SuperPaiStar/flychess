@@ -1,5 +1,5 @@
 /* 云端飞行棋 · 离线缓存 */
-const CACHE = "flychess-v4";
+const CACHE = "flychess-v5";
 const ASSETS = [
   "./",
   "./index.html",

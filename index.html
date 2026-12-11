@@ -1222,8 +1222,22 @@ async function doRoll(pl){
       await sleep(55);
     }
   }
-  const v = state.forcedRoll != null ? state.forcedRoll : (1 + rand(6));
+  const allHangar = pl.planes.every(p => p.pos === -1);
+  let v;
+  if(state.forcedRoll != null){
+    v = state.forcedRoll;
+  }else{
+    const p6 = allHangar ? Math.min(1, ((pl.luck || 0) + 1) / 6) : 1/6;
+    if(Math.random() < p6) v = 6;
+    else v = 1 + Math.floor(Math.random()*5);
+  }
   state.forcedRoll = null;
+  if(allHangar){
+    if(v === 6) pl.luck = 0;
+    else pl.luck = Math.min(5, (pl.luck || 0) + 1);
+  }else{
+    pl.luck = 0;
+  }
   pl.lastRoll = v;
   if(el){
     el.classList.remove("rolling");
@@ -2179,6 +2193,7 @@ function startGame(){
       isAI:setup.players[i].ai,
       drunk:false,
       planes: [0,1,2,3].map(k=>({pos:-1, slot:k, done:false, super:false, el:null, pi:i})),
+      luck: 0,
       lastRoll:1 + ((i*2+1) % 6),
       dieEl:null,
       trayEl:null
